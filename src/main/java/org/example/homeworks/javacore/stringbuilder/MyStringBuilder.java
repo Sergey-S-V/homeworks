@@ -1,10 +1,14 @@
 package org.example.homeworks.javacore.stringbuilder;
 
 
+import java.util.Arrays;
+import java.util.Stack;
+
 public class MyStringBuilder {
 
     private char[] value;
     private int count;
+    private final Stack<char[]> snapshots = new Stack<>(); // т.к. задание про паттерн, а не эффективность, то храню всё предыдущее значение целиком
 
     public MyStringBuilder() {
         this(16);
@@ -20,6 +24,7 @@ public class MyStringBuilder {
     }
 
     public MyStringBuilder append(String str) {
+        saveSnapshot();
         if (str == null) {
             str = "null";
         }
@@ -34,6 +39,7 @@ public class MyStringBuilder {
     }
 
     public MyStringBuilder append(char c) {
+        saveSnapshot();
         ensureCapacity(count + 1);
         value[count++] = c;
         return this;
@@ -43,6 +49,7 @@ public class MyStringBuilder {
         if (start < 0 || start > count || end > count || start > end) {
             throw new StringIndexOutOfBoundsException();
         }
+        saveSnapshot();
 
         System.arraycopy(value, end, value, start, count - end);
         count -= end - start;
@@ -54,6 +61,7 @@ public class MyStringBuilder {
         if (index < 0 || index > count) {
             throw new StringIndexOutOfBoundsException();
         }
+        saveSnapshot();
 
         ensureCapacity(count + str.length());
 
@@ -71,7 +79,7 @@ public class MyStringBuilder {
 
     private void ensureCapacity(int minCapacity) {
         if (minCapacity > value.length) {
-            value = java.util.Arrays.copyOf(
+            value = Arrays.copyOf(
                     value, Math.max(value.length * 2, minCapacity)
             );
         }
@@ -79,6 +87,20 @@ public class MyStringBuilder {
 
     public int length() {
         return count;
+    }
+
+    public MyStringBuilder undo() {
+        if (snapshots.isEmpty()) {
+            return this;
+        }
+        value = snapshots.pop();
+        count = value.length;
+
+        return this;
+    }
+
+    private void saveSnapshot() {
+        snapshots.push(Arrays.copyOf(value, count));
     }
 
     @Override
